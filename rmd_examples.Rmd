@@ -1,0 +1,68 @@
+---
+output: pdf_document
+params:
+  title: "Example Exam"
+  subtitle: "Intro Stat"
+  author: "Dr. Michael Karcher"
+  date: "Summer 2024"
+  version: "."
+  show_ans: FALSE
+title: "`r params$title`"
+subtitle: "`r params$subtitle`"
+author: "`r params$author`"
+date: "`r params$date`"
+fontsize: 12pt
+header-includes:
+- \usepackage{lastpage}
+- \usepackage{fancyhdr}
+- \pagestyle{fancy}
+- \setlength{\headheight}{15pt}
+- \fancyhead[C]{`r params$title`}
+- \fancyhead[L]{`r params$subtitle`}
+- \fancyhead[R]{`r params$date`}
+- \fancyfoot[R]{`r params$version`}
+- \fancyfoot[C]{\thepage\ of \pageref{LastPage}}
+---
+
+\thispagestyle{empty}
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, include=TRUE, comment = NA, fig.align = "center", out.width = "90%", results = 'asis')
+options(scipen = 999)
+
+source("autoprob.R")
+
+set.seed(294720)
+problems = tribble(
+  ~prob, ~pts,
+  two_way_toy(), 12,
+  boot_mean_ci(), 9,
+  pval_ht(), 9,
+  prop_ci(), 21,
+  mean_ht(), 24,
+  chi1d_equal(), 24
+)
+```
+
+Name (print): \rule{6cm}{0.15mm}
+
+\vspace{20pt}
+
+Directions for exam:
+
+-   Write clearly
+
+-   Show all work to receive full credit
+
+\vspace{40pt}
+
+```{r}
+points_block(problems$pts)
+```
+
+\newpage
+
+```{r}
+format_problems(probs = problems$prob, pts_list = problems$pts, show_sol = params$show_ans)
+```
+
