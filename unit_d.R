@@ -1,5 +1,5 @@
-source("compile_problem.R")
-source("question_helpers.R")
+source("load_packages.R")
+
 
 chi1d_equal_topics = tribble(
   ~topic, ~dataname, ~options,
@@ -44,7 +44,7 @@ chi1d_equal = function(
     ht_result = if (pval <= alpha) "reject" else "do not reject",
     donot = if (pval <= alpha) "" else " do not"
   )
-  
+
   question_template = r"(Suppose you want to test if <<topic>>. You collect data from <<n>> <<dataname>>, and you summarize it in the table shown.)"
   subquestion_templates = list(
     r"(What are the null and alternative hypotheses?)",
@@ -56,12 +56,12 @@ chi1d_equal = function(
     r"(Make a formal decision regarding the null hypothesis with $\alpha=<<alpha>>$.)",
     r"(Interpret your decision in the context of the problem.)"
   )
-  
+
   subsolution_templates = list(
-    r"(Hypotheses: 
+    r"(Hypotheses:
     - $H_0: <<p_chain>> = 1 / <<k>>$
     - $H_a: \text{At least one } p_i \neq 1 / <<k>>$)",
-    
+
     r"(Expected counts: For every category the expected count is $<<n>> (1 / <<k>>) = <<expect>>$)",
     r"(Conditions: All expected counts (<<expect>>) at least 5: <<met>>)",
     r"(Test Statistic:
@@ -72,9 +72,9 @@ chi1d_equal = function(
     r"(Formal Decision: We see that $p = <<pval>> <<comp(pval, alpha)>> <<alpha>> = \alpha$, so we <<ht_result>> the null hypothesis)",
     r"(Interpretation: We<<donot>> have enough evidence to conclude that <<topic>>.)"
   )
-  
+
   tables = with(setup, list(obs_tab))
-  
+
   return(lst(
     setup,
     question = compile_text(question_template, setup),

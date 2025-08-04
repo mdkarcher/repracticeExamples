@@ -5,3 +5,4 @@
 *.Rproj
 renv*
 .Rprofile
+.DS_Store

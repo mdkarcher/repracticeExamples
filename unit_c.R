@@ -1,5 +1,5 @@
-source("compile_problem.R")
-source("question_helpers.R")
+source("load_packages.R")
+
 
 proportion_topics = tribble(
   ~categ, ~quality, ~ps, ~p0s,
@@ -30,7 +30,7 @@ prop_ci = function(topics = proportion_topics, seed=NULL)
     lb = round(phat - zstar * se, 3),
     ub = round(phat + zstar * se, 3),
   )
-  
+
   question_template = r"(You are estimating the proportion of <<categ>> that <<quality>> and you decide to calculate a <<cl*100>>% confidence interval.
   You collect a sample of <<n>> <<categ>> and find that <<phat*100>>% of them <<quality>>.)"
   subquestion_templates = list(
@@ -42,28 +42,28 @@ prop_ci = function(topics = proportion_topics, seed=NULL)
     r"(Calculate the end points of the confidence interval.)",
     r"(Interpret the confidence interval in the context of the problem.)"
   )
-  
+
   subsolution_templates = list(
     r"(Parameter: The proportion of <<categ>> that <<quality>>. Symbol: $p$)",
-    
+
     r"(Sample Statistic: $\widehat{p} = <<phat>>$)",
-    
-    r"(Condition 1 $(n \widehat{p} \geq 10)$: <<met1>>, $\enspace$ 
+
+    r"(Condition 1 $(n \widehat{p} \geq 10)$: <<met1>>, $\enspace$
     Condition 2 $(n (1 - \widehat{p}) \geq 10)$: <<met2>>, $\enspace$)",
-    
+
     r"(Standard error: $SE = \sqrt{\widehat{p} (1-\widehat{p}) / n}$ $= \sqrt{<<phat>> (1-<<phat>>) / <<n>>} = <<se>>$.)",
-    
+
     r"(Multiplier: We need the (1 + <<cl>>) / 2 = <<q>> quantile of the standard normal distribution, and $z^*$ = `qnorm(<<q>>)` = <<zstar>>.)",
-    
+
     r"(Confidence Interval: $\widehat{p} \pm z^* \times SE$ $= (<<lb>>, <<ub>>)$
-    
+
     - Lower bound: $<<phat>> - <<zstar>> (<<se>>) = <<lb>>$
-    
+
     - Upper bound: $<<phat>> + <<zstar>> (<<se>>) = <<ub>>$)",
-    
+
     r"(Interpretation: We are <<cl*100>>\% confident that the proportion of <<categ>> that <<quality>> is between <<lb>> and <<ub>>.)"
   )
-  
+
   return(lst(
     setup,
     question = compile_text(question_template, setup),
@@ -85,7 +85,7 @@ prop_ht = function(
     !!!slice_sample(topics, n=1),
     p = sample(ps[[1]], size = 1),
     p0 = sample(p0s[[1]], size = 1),
-    ineq = sample(c(">", "<", NEQ), size = 1),
+    ineq = sample(c(">", "<", neq()), size = 1),
     alpha = sample(c(0.01, 0.05, 0.1), size = 1, prob = c(0.2, 0.6, 0.2)),
     n = rnbinom(n=1, size=5, prob=0.02),
     successes = rbinom(n=1, size=n, prob = p),
@@ -102,8 +102,8 @@ prop_ht = function(
     ht_result = if (pval <= alpha) "reject" else "do not reject",
     donot = if (pval <= alpha) "" else " do not"
   )
-  
-  question_template = r"(You want to test whether the proportion of <<categ>> that <<quality>> is <<lgd(ineq)>> than <<100*p0>>%. 
+
+  question_template = r"(You want to test whether the proportion of <<categ>> that <<quality>> is <<lgd(ineq)>> than <<100*p0>>%.
   You collect a sample of <<n>> <<categ>> and find that <<phat*100>>% of them <<quality>>.)"
   subquestion_templates = list(
     r"(Write out the null and alternative hypotheses for your test.)",
@@ -116,29 +116,29 @@ prop_ht = function(
     r"(Interpret your decision in the context of the problem.)"
   )
   subsolution_templates = list(
-    r"(Hypotheses: 
+    r"(Hypotheses:
     - $H_0: p = <<p0>>$
     - $H_a: p <<ineq>> <<p0>>$)",
-    
+
     r"(Sample Statistic: $\widehat{p} = <<phat>>$)",
-    
+
     r"(Sample Size Condition 1 $(n p_0 = <<n>> (<<p0>>) = <<successes>> \geq 10)$: <<cond1>>, $\enspace$
     Sample Size Condition 2 $(n (1-p_0) = <<n>> (1-<<p0>>) = <<failures>> \geq 10)$: <<cond2>>)",
-    
+
     r"(Standard Error: $SE = \sqrt{<<p0>>(1-<<p0>>) / <<n>>} = <<se>>$.)",
-    
+
     r"(Test Statistic: $z = (\widehat{p} - p_0)/SE = (<<phat>> - <<p0>>) / <<se>> = <<z>>$.)",
-    
-    if (setup$ineq == NEQ)
-      r"(p-value: `pnorm(<<z>>, lower.tail=<<lower_tail_tf>>)` = <<pval1t>>, but our alternative is two-sided, so p-val = 2 * <<pval1t>> = <<pval>>)" 
+
+    if (setup$ineq == neq())
+      r"(p-value: `pnorm(<<z>>, lower.tail=<<lower_tail_tf>>)` = <<pval1t>>, but our alternative is two-sided, so p-val = 2 * <<pval1t>> = <<pval>>)"
     else
       r"(p-value: `pnorm(<<z>>, lower.tail=<<lower_tail_tf>>)` = <<pval1t>>, so p-val = <<pval>>)",
-    
+
     r"(Formal Decision: We see that $p = <<pval>> <<comp(pval, alpha)>> <<alpha>> = \alpha$, so we <<ht_result>> the null hypothesis)",
-    
+
     r"(Interpretation: We<<donot>> have enough evidence to conclude that the proportion of <<categ>> that <<quality>> is <<lgd(ineq)>> than <<round(p0*100,1)>>%.)"
   )
-  
+
   return(lst(
     setup,
     question = compile_text(question_template, setup),
@@ -160,7 +160,7 @@ prop_ht_noscaf = function(
     !!!slice_sample(topics, n=1),
     p = sample(ps[[1]], size = 1),
     p0 = sample(p0s[[1]], size = 1),
-    ineq = sample(c(">", "<", NEQ), size = 1),
+    ineq = sample(c(">", "<", neq()), size = 1),
     alpha = sample(c(0.01, 0.05, 0.1), size = 1, prob = c(0.2, 0.6, 0.2)),
     n = rnbinom(n=1, size=5, prob=0.02),
     successes = rbinom(n=1, size=n, prob = p),
@@ -177,30 +177,30 @@ prop_ht_noscaf = function(
     ht_result = if (pval <= alpha) "reject" else "do not reject",
     donot = if (pval <= alpha) "" else " do not"
   )
-  
-  question_template = r"(You want to test whether the proportion of <<categ>> that <<quality>> is <<lgd(ineq)>> than <<100*p0>>%. 
+
+  question_template = r"(You want to test whether the proportion of <<categ>> that <<quality>> is <<lgd(ineq)>> than <<100*p0>>%.
   You collect a sample of <<n>> <<categ>> and find that <<phat*100>>% of them <<quality>>.
   Perform a hypothesis test with significance level $\alpha=<<alpha>>$.)"
   solution_template = r"(
   - Hypotheses: $H_0: p = <<p0>>, \quad H_a: p <<ineq>> <<p0>>$
-  
+
   - Sample Statistic: $\widehat{p} = <<phat>>$
-  
+
   - Sample Size Condition 1 $(n p_0 = <<n>> (<<p0>>) = <<successes>> \geq 10)$: <<cond1>>
-  
+
   - Sample Size Condition 2 $(n (1-p_0) = <<n>> (1-<<p0>>) = <<failures>> \geq 10)$: <<cond2>>
-  
+
   - Standard Error: $SE = \sqrt{<<p0>>(1-<<p0>>) / <<n>>} = <<se>>$
-  
+
   - Test Statistic: $z = (\widehat{p} - p_0)/SE = (<<phat>> - <<p0>>) / <<se>> = <<z>>$
-  
+
   - p-value: `pnorm(<<z>>, lower.tail=<<lower_tail_tf>>)` = <<pval1t>>, so p-val = <<pval>>
-  
+
   - Formal Decision: We see that $p = <<pval>> <<comp(pval, alpha)>> <<alpha>> = \alpha$, so we <<ht_result>> the null hypothesis
-  
+
   - Interpretation: We<<donot>> have enough evidence to conclude that the proportion of <<categ>> that <<quality>> is <<lgd(ineq)>> than <<round(p0*100,1)>>%.
   )"
-  
+
   return(lst(
     setup,
     question = compile_text(question_template, setup),
@@ -237,7 +237,7 @@ mean_ci = function(topics = means_topics, seed = NULL)
     lb = round(xbar - tstar * se, 3),
     ub = round(xbar + tstar * se, 3),
   )
-  
+
   question_template = r"(You are estimating the average <<topic>> and you decide to calculate a <<cl*100>>% confidence interval.
   You collect a sample of <<n>> <<cases>> and calculate an average of <<xbar>> <<units>> with standard deviation <<s>> <<units>>.)"
   subquestion_templates = list(
@@ -249,25 +249,25 @@ mean_ci = function(topics = means_topics, seed = NULL)
     r"(Calculate the end points of the confidence interval.)",
     r"(Interpret the confidence interval in the context of the problem.)"
   )
-  
+
   subsolution_templates = list(
     r"(Parameter: The average <<topic>>. Symbol: $\mu$)",
-    
+
     r"(Sample Statistic: $\bar{x} = <<xbar>>$)",
-    
+
     r"(Condition $(n \geq 30)$: <<met>>)",
-    
+
     r"(Standard error: $SE = s / \sqrt{n}$ $= <<s>> / \sqrt{<<n>>} = <<se>>$.)",
-    
+
     r"(Multiplier: We need the (1 + <<cl>>) / 2 = <<q>> quantile of the $t$ distribution with $df = n - 1 = <<df>>$ degrees of freedom, and $t^*$ = `qt(<<q>>, df=<<df>>)` = <<tstar>>.)",
-    
+
     r"(Confidence Interval: $\bar{x} \pm t^* \times SE$ $= (<<lb>>, <<ub>>)$
     - Lower bound: $<<xbar>> - <<tstar>> (<<se>>) = <<lb>>$
     - Upper bound: $<<xbar>> + <<tstar>> (<<se>>) = <<ub>>$)",
-    
+
     r"(Interpretation: We are <<cl*100>>% confident that the average <<topic>> is between <<lb>> and <<ub>> <<units>>.)"
   )
-  
+
   return(lst(
     setup,
     question = compile_text(question_template, setup),
@@ -286,7 +286,7 @@ mean_ht = function(topics = means_topics, pnull=0.5, seed = NULL)
     pnull, seed,
     !!!slice_sample(topics, n=1),
     mu0 = sample(nulls[[1]], 1),
-    ineq = sample(c(">", "<", NEQ), size = 1),
+    ineq = sample(c(">", "<", neq()), size = 1),
     alpha = sample(c(0.01, 0.05, 0.1), size = 1, prob = c(0.2, 0.6, 0.2)),
     n = round(rnbinom(n=1, size=5, prob=0.02)),
     s = round(sigma*sqrt(rchisq(n=1, df=n-1) / (n-1)), 2), # cite: https://web.eecs.umich.edu/~fessler/papers/files/tr/stderr.pdf
@@ -302,7 +302,7 @@ mean_ht = function(topics = means_topics, pnull=0.5, seed = NULL)
     ht_result = if (pval <= alpha) "reject" else "do not reject",
     donot = if (pval <= alpha) "" else " do not"
   )
-  
+
   question_template = r"(You want to test whether the average <<topic>> is <<lgd(ineq)>> than <<mu0>> <<units>>.
   You collect a sample of <<n>> <<cases>> and calculate an average of <<xbar>> <<units>> with standard deviation <<s>> <<units>>.)"
   subquestion_templates = list(
@@ -315,32 +315,32 @@ mean_ht = function(topics = means_topics, pnull=0.5, seed = NULL)
     r"(Make a formal decision regarding the null hypothesis with significance level $\alpha=<<alpha>>$.)",
     r"(Interpret your decision in the context of the problem.)"
   )
-  
+
   subsolution_templates = list(
-    r"(Hypotheses: 
+    r"(Hypotheses:
     - $H_0: \mu = <<mu0>>$
     - $H_a: \mu <<ineq>> <<mu0>>$)",
-    
+
     r"(Sample statistic: $\bar{x} = <<xbar>>.$)",
-    
+
     if (setup$n >= 30)
       r"(Condition $(n \geq 30)$: <<met>>)" else
       r"(Condition $(n \geq 30)$: <<met>>, $\enspace$ The condition is NOT met, but if the data looks normal (not shown), then the conditions would be met.)",
-    
+
     r"(Standard error: $SE = s / \sqrt{n} = <<s>> / \sqrt{<<n>>} = <<se>>$.)",
-    
-    r"(Test statistic: $t = (\bar{x} - \mu_{0}) / SE = (<<xbar>> - <<mu0>>) / <<se>> = <<tstat>>$. 
+
+    r"(Test statistic: $t = (\bar{x} - \mu_{0}) / SE = (<<xbar>> - <<mu0>>) / <<se>> = <<tstat>>$.
     Degrees of freedom: $df = n - 1 = <<df>>$.)",
-    
-    if (setup$ineq == NEQ)
+
+    if (setup$ineq == neq())
       r"(p-value: `pt(<<tstat>>, df=<<df>>, lower.tail=<<lower_tail_tf>>)` = <<pval1t>>, but our alternative is two-sided, so p-val = 2 * <<pval1t>> = <<pval>>)" else
       r"(p-value: `pt(<<tstat>>, df=<<df>>, lower.tail=<<lower_tail_tf>>)` = <<pval1t>>, so p-val = <<pval>>)",
-    
+
     r"(Formal Decision: We see that $p = <<pval>> <<comp(pval, alpha)>> <<alpha>> = \alpha$, so we <<ht_result>> the null hypothesis)",
-    
+
     r"(Interpretation: We<<donot>> have enough evidence to conclude that the average <<topic>> is <<lgd(ineq)>> than <<mu0>> <<units>>.)"
   )
-  
+
   return(lst(
     setup,
     question = compile_text(question_template, setup),
@@ -393,7 +393,7 @@ diffprop_ci = function(topics = diffprop_ci_topics, seed=NULL)
     lb = round(diffp - zstar * se, 3),
     ub = round(diffp + zstar * se, 3),
   )
-  
+
   question_template = r"(You are estimating the difference between the proportions of <<cat1>> and <<cat2>> that <<quality>> and you decide to calculate a <<cl*100>>% confidence interval.
   You collect a sample of <<n1>> <<cat1>> and <<n2>> <<cat2>> and find that <<phat1*100>>% of <<cat1>> and <<phat2*100>>% of <<cat2>> <<quality>>.)"
   subquestion_templates = list(
@@ -405,28 +405,28 @@ diffprop_ci = function(topics = diffprop_ci_topics, seed=NULL)
     r"(Calculate the end points of the confidence interval.)",
     r"(Interpret the confidence interval in the context of the problem.)"
   )
-  
+
   subsolution_templates = list(
     r"(Parameter: The difference between the proportions of <<cat1>> and <<cat2>> that <<quality>>. Symbol: $p_{<<symb1>>} - p_{<<symb2>>}$)",
-    
+
     r"(Sample Statistic: $\widehat{p}_{<<symb1>>} - \widehat{p}_{<<symb2>>}$ = $<<phat1>> - <<phat2>>$ = $<<diffp>>$)",
-    
-    r"(Condition 1 $(n_{<<symb1>>} \widehat{p}_{<<symb1>>} \geq 10)$: <<met1>>, $\enspace$ 
+
+    r"(Condition 1 $(n_{<<symb1>>} \widehat{p}_{<<symb1>>} \geq 10)$: <<met1>>, $\enspace$
     Condition 2 $(n_{<<symb1>>} (1 - \widehat{p}_{<<symb1>>}) \geq 10)$: <<met2>>, $\enspace$
-    Condition 3 $(n_{<<symb2>>} \widehat{p}_{<<symb2>>} \geq 10)$: <<met3>>, $\enspace$ 
+    Condition 3 $(n_{<<symb2>>} \widehat{p}_{<<symb2>>} \geq 10)$: <<met3>>, $\enspace$
     Condition 4 $(n_{<<symb2>>} (1 - \widehat{p}_{<<symb2>>}) \geq 10)$: <<met4>>, $\enspace$)",
-    
+
     r"(Standard error: $SE = \sqrt{\widehat{p}_{<<symb1>>} (1-\widehat{p}_{<<symb1>>}) / n_{<<symb1>>} + \widehat{p}_{<<symb2>>} (1-\widehat{p}_{<<symb2>>}) / n_{<<symb2>>}}$ $= \sqrt{<<phat1>> (1-<<phat1>>) / <<n1>> + <<phat2>> (1-<<phat2>>) / <<n2>>} = <<se>>$.)",
-    
+
     r"(Multiplier: We need the (1 + <<cl>>) / 2 = <<q>> quantile of the standard normal distribution, and $z^*$ = `qnorm(<<q>>)` = <<zstar>>.)",
-    
+
     r"(Confidence Interval: $\widehat{p}_{<<symb1>>} - \widehat{p}_{<<symb2>>} \pm z^* \times SE$ $= (<<lb>>, <<ub>>)$
     - Lower bound: $(<<phat1>> - <<phat2>>) - <<zstar>> (<<se>>) = <<lb>>$
     - Upper bound: $(<<phat1>> - <<phat2>>) + <<zstar>> (<<se>>) = <<ub>>$)",
-    
+
     r"(Interpretation: We are <<cl*100>>% confident that the difference between the proportions of <<cat1>> and <<cat2>> that <<quality>> is between <<lb>> and <<ub>>.)"
   )
-  
+
   return(lst(
     setup,
     question = compile_text(question_template, setup),
@@ -455,13 +455,13 @@ diffprop_ht = function(topics = diffprop_ht_topics, pnull=0.5, seed = NULL)
     # symb2 = topic_row$symb2,
     # quality = topic_row$quality,
     # p = topic_row$p,
-    ineq = sample(c(">", "<", NEQ), size = 1),
+    ineq = sample(c(">", "<", neq()), size = 1),
     alpha = sample(c(0.01, 0.05, 0.1), size = 1, prob = c(0.2, 0.6, 0.2)),
     n = round(rnbinom(n=1, size=5, prob=0.02)),
     n1 = round(n / 4 + rbinom(n=1, size=n %/% 2, prob=0.5)),
     n2 = round(n - n1),
     fake_se = sqrt(p*(1-p)*(1/n1 + 1/n2)),
-    true_diffp = 
+    true_diffp =
       sample(0:1, size = 1, prob = c(pnull, 1-pnull)) * # pnull chance for the null to be true / diff = 0
       rexp(n = 1, rate = 1) * 3 * fake_se, # if null false, true diff prop will be exponentially distributed with mean 3*fake_SE
     max_p = round(p + true_diffp / 2, 3),
@@ -489,8 +489,8 @@ diffprop_ht = function(topics = diffprop_ht_topics, pnull=0.5, seed = NULL)
     ht_result = if (pval <= alpha) "reject" else "do not reject",
     donot = if (pval <= alpha) "" else " do not"
   )
-  
-  question_template = r"(You want to test whether the proportion of <<cat1>> that <<quality>> is <<lgd(ineq)>> than the same proportion for <<cat2>>. 
+
+  question_template = r"(You want to test whether the proportion of <<cat1>> that <<quality>> is <<lgd(ineq)>> than the same proportion for <<cat2>>.
   You collect a sample of <<n1>> <<cat1>> and <<n2>> <<cat2>> and find that <<phat1*100>>% of <<cat1>> and <<phat2*100>>% of <<cat2>> <<quality>>.)"
   subquestion_templates = list(
     r"(Write out the null and alternative hypotheses for your test.)",
@@ -502,33 +502,33 @@ diffprop_ht = function(topics = diffprop_ht_topics, pnull=0.5, seed = NULL)
     r"(Make a formal decision regarding the null hypothesis with significance level $\alpha=<<alpha>>$.)",
     r"(Interpret your decision in the context of the problem.)"
   )
-  
+
   subsolution_templates = list(
-    r"(Hypotheses: 
+    r"(Hypotheses:
     - $H_0: p_{<<symb1>>} = p_{<<symb2>>}$
     - $H_a: p_{<<symb1>>} <<ineq>> p_{<<symb2>>}$)",
-    
+
     r"(Sample statistic: $\widehat{p}_{<<symb1>>} - \widehat{p}_{<<symb2>>} = <<phat1>> - <<phat2>> = <<diffp>>.$)",
-    
-    r"(Pooled proportion $p_{p} = (n_{<<symb1>>} \widehat{p}_{<<symb1>>} + n_{<<symb2>>} \widehat{p}_{<<symb2>>}) / (n_{<<symb1>>} + n_{<<symb2>>}) = ((<<n1>>)(<<phat1>>) + (<<n2>>)(<<phat2>>)) / (<<n1>> + <<n2>>)= <<poolp>>$. 
-    Condition 1 $(n_{<<symb1>>} \widehat{p}_{p} \geq 10)$: <<met1>>, $\enspace$ 
+
+    r"(Pooled proportion $p_{p} = (n_{<<symb1>>} \widehat{p}_{<<symb1>>} + n_{<<symb2>>} \widehat{p}_{<<symb2>>}) / (n_{<<symb1>>} + n_{<<symb2>>}) = ((<<n1>>)(<<phat1>>) + (<<n2>>)(<<phat2>>)) / (<<n1>> + <<n2>>)= <<poolp>>$.
+    Condition 1 $(n_{<<symb1>>} \widehat{p}_{p} \geq 10)$: <<met1>>, $\enspace$
     Condition 2 $(n_{<<symb1>>} (1 - \widehat{p}_{p}) \geq 10)$: <<met2>>, $\enspace$
-    Condition 3 $(n_{<<symb2>>} \widehat{p}_{p} \geq 10)$: <<met3>>, $\enspace$ 
+    Condition 3 $(n_{<<symb2>>} \widehat{p}_{p} \geq 10)$: <<met3>>, $\enspace$
     Condition 4 $(n_{<<symb2>>} (1 - \widehat{p}_{p}) \geq 10)$: <<met4>>, $\enspace$)",
-    
+
     r"(Standard error: $SE = \sqrt{\widehat{p}_{p} (1-\widehat{p}_{p}) / n_{<<symb1>>} + \widehat{p}_{p} (1-\widehat{p}_{p}) / n_{<<symb2>>}}$ $= \sqrt{<<poolp>> (1-<<poolp>>) / <<n1>> + <<poolp>> (1-<<poolp>>) / <<n2>>} = <<se>>$.)",
-    
+
     r"(Test statistic: $z = (\widehat{p}_{<<symb1>>} - \widehat{p}_{<<symb2>>}) / SE = (<<phat1>> - <<phat2>>) / <<se>> = <<zstat>>$.)",
-    
-    if (setup$ineq == NEQ)
+
+    if (setup$ineq == neq())
       r"(p-value: `pnorm(<<zstat>>, lower.tail=<<lower_tail_tf>>)` = <<pval1t>>, but our alternative is two-sided, so p-val = 2 * <<pval1t>> = <<pval>>)" else
       r"(p-value: `pnorm(<<zstat>>, lower.tail=<<lower_tail_tf>>)` = <<pval1t>>, so p-val = <<pval>>)",
-    
+
     r"(Formal Decision: We see that $p = <<pval>> <<comp(pval, alpha)>> <<alpha>> = \alpha$, so we <<ht_result>> the null hypothesis)",
-    
+
     r"(Interpretation: We<<donot>> have enough evidence to conclude that the proportion of <<cat1>> that <<quality>> is <<lgd(ineq)>> than the same proportion for <<cat2>>.)"
   )
-  
+
   return(lst(
     setup,
     question = compile_text(question_template, setup),
@@ -571,7 +571,7 @@ diffmean_ci = function(topics = diffmean_ci_topics, seed=NULL)
     lb = round(diffx - tstar * se, 3),
     ub = round(diffx + tstar * se, 3),
   )
-  
+
   question_template = r"(You are estimating the <<topic>> and you decide to calculate a <<cl*100>>% confidence interval.
   For <<cat1>>, you take a sample of size <<n1>> and calculate an average of <<xbar1>> <<units>> and a standard deviation of <<s1>> <<units>>.
   For <<cat2>>, your sample size is <<n2>>, sample mean is <<xbar2>> <<units>>, and sample standard deviation is <<s2>> <<units>>.)"
@@ -584,28 +584,28 @@ diffmean_ci = function(topics = diffmean_ci_topics, seed=NULL)
     r"(Calculate the end points of the confidence interval.)",
     r"(Interpret the confidence interval in the context of the problem.)"
   )
-  
+
   subsolution_templates = list(
     r"(Parameter: The <<topic>>. Symbol: $\mu_{<<symb1>>} - \mu_{<<symb2>>}$)",
-    
+
     r"(Sample Statistic: $\bar{x}_{<<symb1>>} - \bar{x}_{<<symb1>>} = <<xbar1>> - <<xbar2>> = <<diffx>>$)",
-    
+
     if (setup$n1 >= 30 || setup$n2 >= 30)
-      r"(Condition 1 $(n_{<<symb1>>} = <<n1>> \geq 30)$: <<met1>>, $\enspace$ Condition 2 $(n_{<<symb2>>} = <<n2>> \geq 30)$: <<met2>>, $\enspace$ Both conditions are met.)" 
+      r"(Condition 1 $(n_{<<symb1>>} = <<n1>> \geq 30)$: <<met1>>, $\enspace$ Condition 2 $(n_{<<symb2>>} = <<n2>> \geq 30)$: <<met2>>, $\enspace$ Both conditions are met.)"
     else
       r"(Condition 1 $(n_{<<symb1>>} = <<n1>> \geq 30)$: <<met1>>, $\enspace$ Condition 2 $(n_{<<symb2>>} = <<n2>> \geq 30)$: <<met2>>, $\enspace$ Both conditions are NOT met, but if the data from both groups looks normal (not shown), then the conditions would be met.)",
-    
+
     r"(Standard error: $SE = \sqrt{s^2_{<<symb1>>} / n_{<<symb1>>} + s^2_{<<symb2>>} / n_{<<symb2>>}} = \sqrt{(<<s1>>)^2 / <<n1>> + (<<s2>>)^2 / <<n2>>} = <<se>>$.)",
-    
+
     r"(Multiplier: We need the (1 + <<cl>>) / 2 = <<q>> quantile of the $t$ distribution with $df = \min(n_{<<symb1>>}, n_{<<symb2>>}) - 1 = <<df>>$ degrees of freedom, and $t^*$ = `qt(<<q>>, df=<<df>>)` = <<tstar>>.)",
-    
+
     r"(Confidence Interval: $\bar{x} \pm t^* \times SE$ $= (<<lb>>, <<ub>>)$
     - Lower bound: $(<<xbar1>> - <<xbar2>>) - <<tstar>> (<<se>>) = <<lb>>$
     - Upper bound: $(<<xbar1>> - <<xbar2>>) + <<tstar>> (<<se>>) = <<ub>>$)",
-    
+
     r"(Interpretation: We are <<cl*100>>% confident that the average <<topic>> is between <<lb>> and <<ub>> <<units>>.)"
   )
-  
+
   return(lst(
     setup,
     question = compile_text(question_template, setup),
@@ -634,7 +634,7 @@ diffmean_ht = function(topics = diffmean_ht_topics, pnull=0.5, seed = NULL) {
     mu = topic_row$mu,
     sigma = topic_row$sigma,
     units = topic_row$units,
-    ineq = sample(c(">", "<", NEQ), size = 1),
+    ineq = sample(c(">", "<", neq()), size = 1),
     topic = compile_text(topic_raw),
     alpha = sample(c(0.01, 0.05, 0.1), size = 1, prob = c(0.2, 0.6, 0.2)),
     n = round(rnbinom(n=1, size=5, prob=0.02)),
@@ -645,7 +645,7 @@ diffmean_ht = function(topics = diffmean_ht_topics, pnull=0.5, seed = NULL) {
     true_se1 = round(s1 / sqrt(n1), 3),
     true_se2 = round(s2 / sqrt(n2), 3),
     se = round(sqrt(s1^2 / n1 + s2^2 / n2), 3),
-    diffmu = 
+    diffmu =
       sample(0:1, size = 1, prob = c(pnull, 1-pnull)) * # pnull chance for the null to be true / diff = 0
       rexp(n = 1, rate = 1) * 3 * se, # if null false, true diff mean will be exponentially distributed with mean 3*SE
     max_mu = round(mu + diffmu / 2, 3),
@@ -667,7 +667,7 @@ diffmean_ht = function(topics = diffmean_ht_topics, pnull=0.5, seed = NULL) {
     donot = if (pval <= alpha) "" else " do not"
   )
 
-  question_template = r"(You want to test whether <<topic>>. 
+  question_template = r"(You want to test whether <<topic>>.
   For <<cat1>>, you take a sample of size <<n1>> and calculate an average of <<xbar1>> <<units>> and a standard deviation of <<s1>> <<units>>.
   For <<cat2>>, your sample size is <<n2>>, sample mean is <<xbar2>> <<units>>, and sample standard deviation is <<s2>> <<units>>.)"
   subquestion_templates = list(
@@ -680,32 +680,32 @@ diffmean_ht = function(topics = diffmean_ht_topics, pnull=0.5, seed = NULL) {
     r"(Make a formal decision regarding the null hypothesis with significance level $\alpha=<<alpha>>$.)",
     r"(Interpret your decision in the context of the problem.)"
   )
-  
+
   subsolution_templates = list(
-    r"(Hypotheses: 
+    r"(Hypotheses:
     - $H_0: \mu_{<<symb1>>} = \mu_{<<symb2>>}$
     - $H_a: \mu_{<<symb1>>} <<ineq>> \mu_{<<symb2>>}$)",
-    
+
     r"(Sample statistic: $\bar{x}_{<<symb1>>} - \bar{x}_{<<symb2>>} = <<xbar1>> - <<xbar2>> = <<diffx>>.$)",
-    
+
     if (setup$n1 >= 30 || setup$n2 >= 30)
       r"(Condition 1 $(n_{<<symb1>>} \geq 30)$: <<met1>>, $\enspace$ Condition 2 $(n_{<<symb2>>} \geq 30)$: <<met2>>, $\enspace$ Both conditions are met.)" else
       r"(Condition 1 $(n_{<<symb1>>} \geq 30)$: <<met1>>, $\enspace$ Condition 2 $(n_{<<symb2>>} \geq 30)$: <<met2>>, $\enspace$ Both conditions are NOT met, but if the data from both groups looks normal (not shown), then the conditions would be met.)",
-    
+
     r"(Standard error: $SE = \sqrt{s^2_{<<symb1>>} / n_{<<symb1>>} + s^2_{<<symb2>>} / n_{<<symb2>>}} = \sqrt{(<<s1>>)^2 / <<n1>> + (<<s2>>)^2 / <<n2>>} = <<se>>$.)",
-    
-    r"(Test statistic: $t = (\bar{x}_{<<symb1>>} - \bar{x}_{<<symb2>>}) / SE = (<<xbar1>> - <<xbar2>>) / <<se>> = <<tstat>>$. 
+
+    r"(Test statistic: $t = (\bar{x}_{<<symb1>>} - \bar{x}_{<<symb2>>}) / SE = (<<xbar1>> - <<xbar2>>) / <<se>> = <<tstat>>$.
     Degrees of freedom: $df = \min(n_{<<symb1>>}, n_{<<symb2>>}) - 1 = <<df>>.$)",
-    
-    if (setup$ineq == NEQ)
+
+    if (setup$ineq == neq())
       r"(p-value: `pt(<<tstat>>, df=<<df>>, lower.tail=<<lower_tail_tf>>)` = <<pval1t>>, but our alternative is two-sided, so p-val = 2 * <<pval1t>> = <<pval>>)" else
       r"(p-value: `pt(<<tstat>>, df=<<df>>, lower.tail=<<lower_tail_tf>>)` = <<pval1t>>, so p-val = <<pval>>)",
-    
+
     r"(Formal Decision: We see that $p = <<pval>> <<comp(pval, alpha)>> <<alpha>> = \alpha$, so we <<ht_result>> the null hypothesis)",
-    
+
     r"(Interpretation: We<<donot>> have enough evidence to conclude that <<topic>>.)"
   )
-  
+
   return(lst(
     setup,
     question = compile_text(question_template, setup),

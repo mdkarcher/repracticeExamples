@@ -1,5 +1,4 @@
-source("compile_problem.R")
-source("question_helpers.R")
+source("load_packages.R")
 
 
 means_topics = tribble(
@@ -26,14 +25,14 @@ boot_mean_ci = function(topics = means_topics, seed = NULL) {
     lb = round(xbar - 2*se, 3),
     ub = round(xbar + 2*se, 3)
   )
-  
+
   question_template = r"(Estimating <<topic>>, you observe that your sample mean is <<xbar>> and the standard deviation of your bootstrap distribution is <<se>>.)"
   subquestion_templates = list(
     r"(Identify the parameter of interest both in words and in symbol(s).)",
     r"(Using the 95% rule, calculate a 95% confidence interval for your parameter.)",
     r"(Interpret your confidence interval in the context of the problem.)"
   )
-  
+
   subsolution_templates = list(
     r"(We are estimating $\mu$, the average <<topic>>.)",
     r"(Using the 95% rule, the 95% confidence interval is $\bar{x} \pm 2(SE) = (<<lb>>, <<ub>>)$
@@ -41,7 +40,7 @@ boot_mean_ci = function(topics = means_topics, seed = NULL) {
     - Upper bound: $<<xbar>> + 2(<<se>>) = <<ub>>$)",
     r"(We are 95% confident that the average <<topic>> is between <<lb>> and <<ub>> <<units>>.)"
   )
-  
+
   return(lst(
     setup,
     question = compile_text(question_template, setup),
@@ -68,27 +67,27 @@ pval_ht = function(topics = ht_topics, seed = NULL) {
     ht_result = if (pval <= alpha) "reject" else "do not reject",
     donot = if (pval <= alpha) "" else " do not"
   )
-  
+
   question_template = r"(You want to test whether <<topic>>. In your analysis, you calculate a p-value of <<pval>>.)"
   subquestion_templates = list(
     r"(Give appropriate null and alternative hypotheses.)",
     r"(Make a formal decision regarding the null hypothesis with significance level $\alpha=<<alpha>>$.)",
     r"(Interpret your decision in the context of the problem.)"
   )
-  
+
   subsolution_templates = list(
-    r"(Hypotheses: 
+    r"(Hypotheses:
     - $H_0: <<null>>$
     - $H_a: <<alt>>$)",
     r"(Formal Decision: We see that $p = <<pval>> <<comp(pval, alpha)>> <<alpha>> = \alpha$, so we <<ht_result>> the null hypothesis)",
     r"(Interpretation: We<<donot>> have enough evidence to conclude that <<topic>>.)"
   )
-  
-  return(compile_problem(
+
+  return(lst(
     setup,
-    question_template = question_template,
-    subquestion_templates = subquestion_templates,
-    subsolution_templates = subsolution_templates
+    question = compile_text(question_template, setup),
+    subquestions = sapply(subquestion_templates, function(x) {compile_text(x, setup)}),
+    subsolutions = sapply(subsolution_templates, function(x) {compile_text(x, setup)})
   ))
 }
 
@@ -114,7 +113,7 @@ bootstrap_mean_hist_ci = function(
     lb = round(xbar - 2*se, 3),
     ub = round(xbar + 2*se, 3)
   )
-  
+
   question_template = r"(Suppose you are studying the average <<topic>>. You observe a sample mean of <<xbar>> <<units>>. Using your sample, you generate a bootstrap distribution and calculate its mean and standard deviation (shown in the figure).)"
   subquestion_templates = list(
     r"(Identify the parameter of interest both in words and in symbol(s).)",
@@ -122,7 +121,7 @@ bootstrap_mean_hist_ci = function(
     r"(Using the 95% rule, calculate a 95% confidence interval for your parameter.)",
     r"(Interpret your confidence interval in the context of the problem.)"
   )
-  
+
   subsolution_templates = list(
     r"(We are estimating $\mu$, the average <<topic>>.)",
     r"(The standard error is estimated using the standard deviation of the boostrap distribution, so $SE = \text{bootstrap } SD = <<se>>$)",
@@ -131,7 +130,7 @@ bootstrap_mean_hist_ci = function(
     - Upper bound: $<<xbar>> + 2(<<se>>) = <<ub>>$)",
     r"(We are 95% confident that the average <<topic>> is between <<lb>> and <<ub>> <<units>>.)"
   )
-  
+
   figure_templates = list(
     function(setup) {
       with(setup, {
@@ -140,7 +139,7 @@ bootstrap_mean_hist_ci = function(
       })
     }
   )
-  
+
   return(lst(
     setup,
     question = compile_text(question_template, setup),
@@ -165,7 +164,7 @@ randomization_mean_ht = function(
     mu = details$mu,
     sigma = details$sigma,
     alpha = sample(c(0.01, 0.05, 0.1), size = 1, prob = c(0.2, 0.6, 0.2)),
-    ineq = sample(c("<", ">", NEQ), size = 1),
+    ineq = sample(c("<", ">", neq()), size = 1),
     sqrtn = sample(c(2, 5, 10, 20, 50), size=1),
     se = round(sigma/sqrtn, 2),
     rand_dist = rnorm(n = nrand, mean = mu, sd = se),
@@ -173,13 +172,13 @@ randomization_mean_ht = function(
     xbar = sample(dplot$breaks, size = 1),
     # Solution steps
     mask_gt = dplot$stacks$x > xbar,
-    mask = if (ineq == "<" || (ineq == NEQ && xbar < mu)) !mask_gt else mask_gt,
+    mask = if (ineq == "<" || (ineq == neq() && xbar < mu)) !mask_gt else mask_gt,
     extr = sum(mask),
-    pval = if (ineq == NEQ) round(2 * extr / nrand, 3) else round(extr / nrand, 3),
+    pval = if (ineq == neq()) round(2 * extr / nrand, 3) else round(extr / nrand, 3),
     ht_result = ifelse(pval <= alpha, "reject", "fail to reject"),
     donot = ifelse(pval <= alpha, "", " do not")
   )
-  
+
   question_template = r"(You want to test whether the average <<topic>> is <<lgd(ineq)>> than <<mu>> <<units>> (gray line). Suppose you generate <<nrand>> randomization statistics, as shown in the figure.  Your sample statistic $\bar{x} = <<xbar>>$ <<units>> (black line).)"
   subquestion_templates = list(
     r"(Write out the null and alternative hypotheses for this test.)",
@@ -187,19 +186,19 @@ randomization_mean_ht = function(
     r"(Make a formal decision regarding the null hypothesis with $\alpha=<<alpha>>$.)",
     r"(Interpret your decision in the context of the problem.)"
   )
-  
+
   subsolution_templates = list(
-    r"(Hypotheses: 
-    - $H_0: \mu = <<mu>>$ 
+    r"(Hypotheses:
+    - $H_0: \mu = <<mu>>$
     - $H_a: \mu <<ineq>> <<mu>>$)",
-    if (setup$ineq != NEQ)
+    if (setup$ineq != neq())
       r"(There are <<extr>> randomization statistics more extreme than our sample statistic (colored red) out of <<nrand>>, so our p-value is <<extr>> / <<nrand>> = <<pval>>.)"
     else
       r"(There are <<extr>> randomization statistics more extreme than our sample statistic (colored red) out of <<nrand>>, and our alternative hypothesis is two-sided, so our p-value is 2 * <<extr>> / <<nrand>> = <<pval>>.)",
     r"(We see that $p = <<pval>> <<comp(pval, alpha)>> <<alpha>> = \alpha$, so we <<ht_result>> the null hypothesis.)",
     r"(We<<donot>> have enough evidence to conclude that the average <<topic>> is <<lgd(ineq)>> than <<mu>> <<units>>.)"
   )
-  
+
   figure_templates = list(
     function(setup) {
       with(setup, {
@@ -209,7 +208,7 @@ randomization_mean_ht = function(
       })
     }
   )
-  
+
   sol_figure_templates = list(
     function(setup) {
       with(setup, {
@@ -220,7 +219,7 @@ randomization_mean_ht = function(
       })
     }
   )
-  
+
   return(lst(
     setup,
     question = compile_text(question_template, setup),
